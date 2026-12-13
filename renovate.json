@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "customManagers": [
+    {
+      "description": "Image tags of the packages: repository and tag of an image, in either order, within one { ... } block (other attributes and comments between them are fine, also braces within strings, as in releaseNotes = \"...v{version}\")",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.k$/"],
+      "matchStrings": [
+        "repository\\s*=\\s*\"(?<depName>[^\"]+)\"(?:[^{}\"]|\"[^\"]*\")*?\\btag\\s*=\\s*\"(?<currentValue>[^\"]+)\"",
+        "\\btag\\s*=\\s*\"(?<currentValue>[^\"]+)\"(?:[^{}\"]|\"[^\"]*\")*?\\brepository\\s*=\\s*\"(?<depName>[^\"]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One pull request per package directory",
+      "matchManagers": ["custom.regex"],
+      "additionalBranchPrefix": "{{parentDir}}-",
+      "commitMessagePrefix": "{{parentDir}}:",
+      "groupName": "KPlan package updates for {{parentDir}}",
+      "groupSlug": "kplan-package-updates"
+    },
+    {
+      "description": "Auto-merge minor and patch updates once the checks pass; major ones wait for review",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/(^|/)renovate/renovate$/", "/(^|/)renovatebot/renovate$/"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    }
+  ]
+}

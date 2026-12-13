@@ -1,0 +1,6 @@
+# A test instance of the package hello, taken from this checkout; the platform from apps/kplan.yaml.
+# `kplan resolve apps` writes kplan.lock.yaml next to it.
+apiVersion: kplan.io/v1alpha1
+kind: KPlan
+spec:
+  package: { type: path, url: ../../hello }

@@ -1,0 +1,13 @@
+# output of `make build`
+build/
+# written next to each instance's spec: kplan run (kcl.mod), kcl (kcl.mod.lock); not
+# committed, as they depend on the machine. Packages have no kcl.mod (make check fails for one);
+# a kcl.mod at the top of the library, for plain kcl of your own, may be committed.
+apps/**/kcl.mod
+**/kcl.mod.lock
+# written by older kplan versions (resolve, prepare)
+apps/**/crs/
+# local Claude Code state; the skill for creating packages is part of the template
+.claude/*
+!.claude/skills/
+.*.swp

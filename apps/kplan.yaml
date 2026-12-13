@@ -1,0 +1,6 @@
+# The platform of all test instances below: a base, not resolved on its own. Replace it with your
+# platform operator's.
+apiVersion: kplan.io/v1alpha1
+kind: KPlan
+spec:
+  platform: { type: oci, url: ghcr.io/kplan-k8s/platform, version: 0.1.19 }

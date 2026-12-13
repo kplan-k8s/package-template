@@ -1,0 +1,53 @@
+name: check
+
+# Gitea version of .github/workflows/check.yml: checks the packages and renders the test
+# instances, on pull requests and on main. The job runs in the image of the Argo CD plugin (kcl,
+# kplan, git, make) as its user, without container options (a runner on Kubernetes refuses
+# them), in a directory of its own in /tmp. Inactive until the repository variable
+# PACKAGE_REGISTRY is set (see README).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    if: vars.PACKAGE_REGISTRY != ''
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.12.2' }}
+    env:
+      REGISTRY: ${{ vars.PACKAGE_REGISTRY }}
+      DOCKER_CONFIG: /tmp/docker
+      KPLAN_SCHEMA_OCI: ${{ vars.KPLAN_SCHEMA_OCI }}
+      KPLAN_KCL_OCI: ${{ vars.KPLAN_KCL_OCI }}
+    defaults:
+      run:
+        working-directory: /tmp/repo
+    steps:
+      - name: Checkout
+        working-directory: /tmp
+        env:
+          TOKEN: ${{ gitea.token }}
+          URL: ${{ gitea.server_url }}/${{ gitea.repository }}.git
+          REF: ${{ gitea.ref }}
+        run: |
+          git init -q repo && cd repo
+          git config http.extraHeader "Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git remote add origin "$URL"
+          git fetch -q origin "$REF"   # the branch, or refs/pull/<n>/head of a pull request
+          git checkout -q FETCH_HEAD
+
+      # The test instances read the platform (and schema) from their registries: a private one
+      # needs the registry credentials.
+      - name: Log in to the registry
+        env:
+          USERNAME: ${{ vars.REGISTRY_USER || gitea.actor }}
+          PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          [ -n "$PASSWORD" ] || exit 0
+          mkdir -p "$DOCKER_CONFIG"
+          printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${REGISTRY%%/*}" "$(printf '%s:%s' "$USERNAME" "$PASSWORD" | base64 -w0)" > "$DOCKER_CONFIG/config.json"
+
+      - name: Check
+        run: make check

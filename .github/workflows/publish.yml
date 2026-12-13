@@ -1,0 +1,96 @@
+name: publish
+# a tag: "publish <id>/<version>"; a merged pull request: "publish #<number> <title>"
+run-name: "${{ github.event_name == 'push' && format('publish {0}', github.ref_name) || format('publish #{0} {1}', github.event.pull_request.number, github.event.pull_request.title) }}"
+
+# Publishes packages to PACKAGE_REGISTRY (a repository variable, e.g. ghcr.io/<owner>/packages):
+# - a tag <id>/<version> (make release P=<name>; <id> is <category>/<name>, or <name>): that package;
+# - a pull request merged with the label "release" (or "release-merge"): the packages whose
+#   version it changed, then tags them.
+# A version is published once: a raised version whose tag exists already fails (make raised),
+# unless the tag is on this commit: a re-run of a failed job publishes the packages not tagged yet.
+# Registries other than ghcr.io: the
+# repository variable REGISTRY_USER and the secret REGISTRY_PASSWORD.
+on:
+  push:
+    tags: ['*/*', '*/*/*']   # <name>/<version>, <category>/<name>/<version>
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    if: >-
+      vars.PACKAGE_REGISTRY != '' && (github.event_name == 'push' ||
+      (github.event.pull_request.merged &&
+       (contains(github.event.pull_request.labels.*.name, 'release') ||
+        contains(github.event.pull_request.labels.*.name, 'release-merge'))))
+    runs-on: ubuntu-24.04
+    env:
+      REGISTRY: ${{ vars.PACKAGE_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Install kcl and kplan
+        env:
+          IMAGE: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.12.2' }}
+        run: |
+          id=$(docker create "$IMAGE")
+          sudo docker cp "$id:/usr/local/bin/kcl" /usr/local/bin/kcl
+          sudo docker cp "$id:/usr/local/bin/kplan" /usr/local/bin/kplan
+          docker rm "$id" >/dev/null
+
+      - name: Log in to the registry
+        env:
+          USERNAME: ${{ vars.REGISTRY_USER || github.actor }}
+          PASSWORD: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+        run: |
+          host=${REGISTRY%%/*}
+          # kplan push reads the Docker config file
+          mkdir -p "$HOME/.docker"
+          printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$host" "$(printf '%s:%s' "$USERNAME" "$PASSWORD" | base64 -w0)" > "$HOME/.docker/config.json"
+
+      - name: Packages to publish
+        id: packages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            p=${GITHUB_REF_NAME%/*} v=${GITHUB_REF_NAME##*/}   # p: <category>/<name> or <name>
+            [ "$(make -s version-of P="$p")" = "$v" ] ||
+              { echo "tag $GITHUB_REF_NAME: package $p has another version"; exit 1; }
+            echo "list=$p" >> "$GITHUB_OUTPUT"
+          else
+            list=$(make -s raised BASE="$BASE") || exit 1
+            echo "packages with a new version against $BASE: ${list:-none}"
+            echo "list=$(echo $list)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check
+        if: steps.packages.outputs.list != ''
+        run: make check
+
+      - name: Publish
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Every package, even after a failure: a re-run publishes only those without a tag on
+          # this commit (make raised); a push again gives the same artifact.
+          failed=
+          for p in $LIST; do
+            if make publish P="$p" && { [ "$GITHUB_EVENT_NAME" = push ] || {
+                v=$(make -s version-of P="$p") &&
+                git tag -a -m "$p $v" "$p/$v" && git push origin "$p/$v"; }; }; then
+              echo "published $p"
+            else
+              failed="$failed $p"
+            fi
+          done
+          [ -z "$failed" ] || { echo "not published:$failed; re-run the job to publish them"; exit 1; }

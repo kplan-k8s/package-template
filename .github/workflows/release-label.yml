@@ -1,0 +1,72 @@
+name: release label
+run-name: "${{ format('release label #{0} {1}', github.event.pull_request.number, github.event.pull_request.title) }}"
+
+# A pull request with the label "release": sets the version of each package it changes (from the
+# image tag, see `make version`) and commits it to the pull request's branch. Merged with the
+# label, the packages are published (publish.yml). Inactive until the repository variable
+# PACKAGE_REGISTRY is set.
+# The label "release-merge" does the same and then turns on auto-merge: GitHub merges the pull
+# request once its required checks pass, and the merge publishes. It needs the secret
+# RELEASE_TOKEN (a token with write access to the repository): pushes and merges with the
+# workflow's own token start no workflows, so neither the checks of the version commit nor the
+# publishing would run.
+on:
+  pull_request:
+    types: [opened, reopened, labeled, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  version:
+    if: >-
+      vars.PACKAGE_REGISTRY != '' &&
+      (contains(github.event.pull_request.labels.*.name, 'release') ||
+       contains(github.event.pull_request.labels.*.name, 'release-merge')) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    env:
+      MERGE: ${{ contains(github.event.pull_request.labels.*.name, 'release-merge') }}
+    steps:
+      - name: Check the token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ "$MERGE" = true ] && [ -z "$RELEASE_TOKEN" ]; then
+            echo "the label release-merge needs the secret RELEASE_TOKEN (see the README)"; exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0   # the tags, for the version of a package fix
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Set the versions
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          [ "$BASE" != origin/ ] || { echo "the event names no base branch"; exit 1; }
+          changed=$(make -s changed BASE="$BASE")
+          echo "packages changed against $BASE: ${changed:-none}"
+          for p in $changed; do make version P="$p"; done
+          git add -u   # the packages' kplan.yaml
+          if git diff --cached --quiet; then
+            echo "no version changed"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "New versions: $(echo $changed)"
+            git push
+          fi
+
+      - name: Merge once the checks pass
+        if: env.MERGE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          STYLE: ${{ vars.RELEASE_MERGE_STYLE || 'merge' }}
+        run: |
+          # merges right away if nothing is required (or pending) any more
+          gh pr merge "$PR" --auto "--$STYLE"

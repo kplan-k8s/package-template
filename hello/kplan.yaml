@@ -1,0 +1,17 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanPackage
+# the package's name, as its directory: it is published as <registry>/[<category>/]<name> and
+# imported as packages.<name>; letters, digits and '_'
+name: hello
+# optional: the part of the repository path before the name, <registry>/<category>/<name>; one
+# or more elements of lowercase letters and digits, separated by '.', '_' or '-' (e.g.
+# user-apps/media). Without it: <registry>/<name>.
+category: demo
+# the package's version: the version of the application's image (make version P=hello), with a
+# fourth number for changes of the package alone
+version: 0.4
+spec:
+  # the schema version the package is written for: platforms render it with any newer schema
+  # compatible with it. Raise it when the package needs something newer
+  schema:
+    version: 0.1.17
