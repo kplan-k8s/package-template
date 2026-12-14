@@ -174,6 +174,8 @@ Merging a change publishes nothing. Each package is published by its author, in 
   ```
 
   The tag `<category>/<name>/<version>` (or `<name>/<version>`) starts the publishing workflow.
+  A release whose tag is pushed already, e.g. while the workflow was off, is published by
+  starting the workflow by hand: *Actions* → *publish* → *Run workflow*, with the tag.
 
 - **Label `release`** on a pull request, for updates that are expected to just work: the
   workflow sets the version of each package the pull request changes and commits it to the pull

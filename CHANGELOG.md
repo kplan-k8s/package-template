@@ -6,6 +6,12 @@ platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
 ## 2026-12-14
 
+- The publish workflow takes tags of any depth (`*/**`): `<category>/<name>/<version>` with a
+  category of several path elements started nothing. It can be started by hand with an existing
+  release tag, e.g. for releases tagged while the workflow was off; for a tag push, GitHub and
+  Gitea read the workflow of the tagged commit, so fixing the filter did not reach older tags.
+  Publishing checks only the packages it publishes.
+
 - Pull requests check only the packages they change (`make check-changed BASE=<ref>`): a
   package's directory or its test instances' directories. Rendering every test instance took
   minutes and held up `release-merge`. A shared file (`apps/kplan.yaml`, the Makefile, the
