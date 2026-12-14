@@ -11,6 +11,14 @@
         "\\btag\\s*=\\s*\"(?<currentValue>[^\"]+)\"(?:[^{}\"]|\"[^\"]*\")*?\\brepository\\s*=\\s*\"(?<depName>[^\"]+)\""
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "description": "The test instances' platform (apps/kplan.yaml): on one line with `type`, `url` and `version` in this order",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)kplan\\.yaml$/"],
+      "matchStrings": ["platform:\\s*\\{\\s*type:\\s*oci,\\s*url:\\s*(?<depName>[^,\\s]+),\\s*version:\\s*(?<currentValue>[^,\\s}]+)"],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "loose"
     }
   ],
   "packageRules": [

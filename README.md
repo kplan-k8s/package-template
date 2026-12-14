@@ -149,6 +149,9 @@ make upgrade                 # the latest platform for the test instances in app
 make check                   # renders the test instances with it
 ```
 
+Renovate proposes a new platform for the test instances, too: a pull request changing
+`apps/kplan.yaml`, checked by rendering all of them.
+
 Raise a package's schema version when it needs something newer, and give it a new version
 (`make version P=<name>`: the next fourth number, `2.1.2.1`); its users then need a platform
 whose engine renders that schema. When a schema release breaks compatibility, `make check` fails
@@ -181,7 +184,7 @@ Merging a change publishes nothing. Each package is published by its author, in 
   checks pass; the merge publishes. It needs `RELEASE_TOKEN` and a required check (see the
   [setup guide](docs/setup.md)).
 
-Renovate (`renovate.json`) proposes new image tags; it merges minor and patch updates of its own
+Renovate (`renovate.json`) proposes new image tags and platforms for the test instances; it merges minor and patch updates of its own
 image itself once the checks pass. Whether its pull requests get a label is your call, e.g. for
 all updates of some packages, or for patch updates; with `release-merge` they need no one at all.
 Add rules like these to the `packageRules` of `renovate.json`, after the template's own (a later

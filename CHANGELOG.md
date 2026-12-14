@@ -6,6 +6,10 @@ platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
 ## 2026-12-14
 
+- `renovate.json` has a manager for the test instances' platform (`apps/kplan.yaml`), so a new
+  platform comes as a pull request, checked by rendering the test instances. Before, only a
+  Renovate whose own configuration had a manager for `kplan.yaml` proposed it.
+
 - `release-merge` deletes the merged branch on Gitea (`delete_branch_after_merge`); on GitHub the
   setup guide asks for *Automatically delete head branches*. A branch left behind keeps the
   version commit, so Renovate took it as edited and proposed no further updates of that package.
