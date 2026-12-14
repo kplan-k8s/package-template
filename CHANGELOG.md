@@ -4,6 +4,12 @@ Decisions about the package library template, with their reasons; newest first. 
 has no versions of its own; each package's version is in its `kplan.yaml`. Which schema and
 platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
+## 2026-12-14
+
+- `release-merge` deletes the merged branch on Gitea (`delete_branch_after_merge`); on GitHub the
+  setup guide asks for *Automatically delete head branches*. A branch left behind keeps the
+  version commit, so Renovate took it as edited and proposed no further updates of that package.
+
 ## 2026-12-13
 
 - `make check` fails for a package directory that is no valid KCL name: the directory is the

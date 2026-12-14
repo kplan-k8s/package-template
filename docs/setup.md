@@ -84,11 +84,16 @@ neither you, nor `release-merge`, nor Renovate's automerge.
 
 - **GitHub:** *Settings* → *Rules* → *Rulesets* → *New branch ruleset*: target the default
   branch, *Require status checks to pass*, add the check `check`. For `release-merge` also
-  *Settings* → *General* → *Pull Requests* → *Allow auto-merge*.
+  *Settings* → *General* → *Pull Requests* → *Allow auto-merge* and *Automatically delete head
+  branches*.
 - **Gitea:** *Settings* → *Branches* → add a protection rule with the default branch's name as
   pattern, tick *Enable Status Check*, pattern `check / check (pull_request)` (Gitea lists the
   check to pick after it ran once). Don't tick *Block merge on outdated branch*: each merge
-  would block all other open pull requests.
+  would block all other open pull requests. *Settings* → *Repository* → *Pull Requests*: tick
+  *Delete pull request branch after merge by default*; `release-merge` asks for it, too.
+
+A merged branch has to go: it keeps the version commit, so Renovate takes it as edited by someone
+else and proposes no more updates of that package on it.
 
 A commit pushed with the workflow's own token starts no workflow, so it gets no check: version
 commits need `RELEASE_TOKEN` to be mergeable under this rule.

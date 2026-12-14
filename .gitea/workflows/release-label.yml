@@ -8,7 +8,9 @@ run-name: "${{ format('release label #{0} {1}', gitea.event.pull_request.number,
 # secret RELEASE_TOKEN (write access to the repository) where that token may not push. The job
 # runs as in check.yml; it reads no registry.
 # The label "release-merge" does the same and then schedules the merge: Gitea merges the pull
-# request once its required checks pass (branch protection), and the merge publishes. It needs the
+# request once its required checks pass (branch protection), deletes the branch, and the merge
+# publishes. A branch left behind carries the version commit, so Renovate would take it as edited
+# and propose no more updates on it. It needs the
 # secret RELEASE_TOKEN: pushes and merges with the workflow's own token start no workflows, so
 # neither the checks of the version commit nor the publishing would run.
 on:
@@ -86,7 +88,7 @@ jobs:
           for i in $(seq 24); do
             code=$(curl -sS -o /tmp/merge.out -w '%{http_code}' -X POST "$API" \
               -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' \
-              -d "{\"Do\":\"$STYLE\",\"merge_when_checks_succeed\":true}")
+              -d "{\"Do\":\"$STYLE\",\"merge_when_checks_succeed\":true,\"delete_branch_after_merge\":true}")
             [ "$code" = 405 ] && grep -qi 'try again later' /tmp/merge.out || break
             echo "Gitea is still checking the pull request: again in 5 seconds"; sleep 5
           done

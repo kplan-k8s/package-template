@@ -6,7 +6,9 @@ run-name: "${{ format('release label #{0} {1}', github.event.pull_request.number
 # label, the packages are published (publish.yml). Inactive until the repository variable
 # PACKAGE_REGISTRY is set.
 # The label "release-merge" does the same and then turns on auto-merge: GitHub merges the pull
-# request once its required checks pass, and the merge publishes. It needs the secret
+# request once its required checks pass, and the merge publishes; the repository setting
+# "Automatically delete head branches" removes the branch (else Renovate takes the branch, with
+# the version commit, as edited and proposes no more updates on it). It needs the secret
 # RELEASE_TOKEN (a token with write access to the repository): pushes and merges with the
 # workflow's own token start no workflows, so neither the checks of the version commit nor the
 # publishing would run.
