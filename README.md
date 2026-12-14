@@ -72,6 +72,7 @@ Prerequisites: [KCL](https://www.kcl-lang.io/docs/user_docs/getting-started/inst
    kplan describe apps/<instance>  # what service owners see of the package
    kplan package-test apps/<instance>  # runs the package's tests (*_test.k)
    make check                          # checks the packages, renders every test instance, runs the tests
+   make check-changed BASE=main        # the same, only for the packages changed since main
    ```
 
    `kplan describe` shows the package's metadata, which it defines at the top level of its
@@ -223,7 +224,9 @@ with `kplan push`, with the credentials of the Docker config file (`docker login
 The workflows (`.github/workflows/`, `.gitea/workflows/`) need some settings in the repository:
 see the [setup guide](docs/setup.md).
 
-Other CI systems run the same `make` targets: `make check` on pull requests, `make version` for
+Other CI systems run the same `make` targets: `make check-changed BASE=<ref>` on pull requests
+(the packages a pull request changes, or all if it changes a shared file such as
+`apps/kplan.yaml`), `make check` on the default branch, `make version` for
 the packages `make changed BASE=<ref>` lists, `make publish` for the packages `make raised
 BASE=<ref>` lists or a tag names.
 

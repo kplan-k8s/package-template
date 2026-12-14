@@ -1,9 +1,9 @@
 name: check
 
 # Gitea version of .github/workflows/check.yml: checks the packages and renders the test
-# instances, on pull requests and on main. The job runs in the image of the Argo CD plugin (kcl,
-# kplan, git, make) as its user, without container options (a runner on Kubernetes refuses
-# them), in a directory of its own in /tmp. Inactive until the repository variable
+# instances, on pull requests (those they change) and on main (all). The job runs in the image
+# of the Argo CD plugin (kcl, kplan, git, make) as its user, without container options (a runner
+# on Kubernetes refuses them), in a directory of its own in /tmp. Inactive until the repository variable
 # PACKAGE_REGISTRY is set (see README).
 on:
   pull_request:
@@ -49,5 +49,15 @@ jobs:
           mkdir -p "$DOCKER_CONFIG"
           printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${REGISTRY%%/*}" "$(printf '%s:%s' "$USERNAME" "$PASSWORD" | base64 -w0)" > "$DOCKER_CONFIG/config.json"
 
+      # A pull request checks only the packages it changes (all if it changes a shared file), main
+      # all of them.
       - name: Check
-        run: make check
+        env:
+          BASE: ${{ gitea.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git fetch -q origin "$BASE:refs/remotes/origin/$BASE"
+            make check-changed BASE="origin/$BASE"
+          else
+            make check
+          fi

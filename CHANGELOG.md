@@ -6,6 +6,11 @@ platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
 ## 2026-12-14
 
+- Pull requests check only the packages they change (`make check-changed BASE=<ref>`): a
+  package's directory or its test instances' directories. Rendering every test instance took
+  minutes and held up `release-merge`. A shared file (`apps/kplan.yaml`, the Makefile, the
+  workflows) still checks all of them, as does every push to the default branch.
+
 - `renovate.json` has a manager for the test instances' platform (`apps/kplan.yaml`), so a new
   platform comes as a pull request, checked by rendering the test instances. Before, only a
   Renovate whose own configuration had a manager for `kplan.yaml` proposed it.

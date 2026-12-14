@@ -55,10 +55,11 @@ version_of = $(shell sed -n 's/^version: *//p' $(1)/kplan.yaml 2>/dev/null)
 NEED_P     = @test -n '$(D)' || { echo "P=<name> of a package is missing or unknown: $(PACKAGES)"; exit 1; }; \
 	test '$(words $(D))' = 1 || { echo "P=$(P) names several packages: give P=<category>/<name>"; exit 1; }
 
-.PHONY: help check packages instances tests build push upgrade version release publish changed raised dir id version-of clean kplan-version
+.PHONY: help check check-changed packages instances tests build push upgrade version release publish changed raised dir id version-of clean kplan-version
 
 help:
 	@echo "  check   [P=<name>]           check the packages, render the test instances in apps/ (kplan run), run the packages' tests (kplan package-test)"
+	@echo "  check-changed BASE=<ref>     check only the packages changed since BASE (all if a shared file changed): for pull requests"
 	@echo "  upgrade                      the latest platform for the test instances (packages keep their schema version)"
 	@echo "  version P=<name> [V=x.y.z]   set the version: V, else from the image tag of the package (a fourth number for a package fix)"
 	@echo "  release P=<name>             commit the version, tag it <id>/<version> and push: the workflow publishes it"
@@ -70,6 +71,30 @@ help:
 	@echo "packages: $(PACKAGES)"
 
 check: packages instances tests
+
+# For pull requests: checks only what a change since BASE (a git ref) touches. A file in a
+# package's directory, or in the directory of one of its test instances, checks that package
+# (check P=...); documentation (*.md, LICENSE) and renovate.json check nothing; any other file
+# (apps/kplan.yaml, the Makefile, the workflows, a removed package, ...) checks everything.
+check-changed:
+	@test -n '$(BASE)' || { echo "BASE=<git ref> is missing"; exit 1; }
+	@files=$$(git diff --name-only '$(BASE)...HEAD') || exit 1; \
+	top=$$(pwd); all=; ids=; \
+	for f in $$files; do \
+		hit=; \
+		for d in $(PKG_DIRS); do case "$$f" in "$$d"/*) $(ID_OF_D); ids="$$ids $$id"; hit=1;; esac; done; \
+		[ -z "$$hit" ] || continue; \
+		case "$$f" in *.md|LICENSE|renovate.json) continue;; esac; \
+		for i in $(INSTANCES); do case "$$f" in "$$i"/*) \
+			$(PKG_OF_I); d=$${p#"$$top"/}; \
+			if [ -n "$$p" ] && [ "$$d" != "$$p" ]; then $(ID_OF_D); ids="$$ids $$id"; hit=1; fi;; \
+		esac; done; \
+		[ -n "$$hit" ] || { echo "$$f: not part of one package, checking all"; all=1; break; }; \
+	done; \
+	if [ -n "$$all" ]; then $(MAKE) --no-print-directory check; \
+	elif [ -z "$$ids" ]; then echo "no package changed since $(BASE)"; $(MAKE) --no-print-directory packages; \
+	else for id in $$(printf '%s\n' $$ids | sort -u); do \
+		echo "== $$id"; $(MAKE) --no-print-directory check P="$$id" || exit 1; done; fi
 
 # Package identities are unique; names are as their directories, which are KCL identifiers
 # (imported as packages.<name>: '_', not '-'); categories are one or more path components of an

@@ -1,6 +1,7 @@
 name: check
 
-# Checks the packages and renders the test instances: on pull requests and on main.
+# Checks the packages and renders the test instances: on pull requests those they change, on
+# main all.
 # Inactive until the repository variable PACKAGE_REGISTRY is set (see README).
 on:
   pull_request:
@@ -16,6 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the history back to the base branch, for check-changed
 
       # kcl and kplan from the image of the Argo CD plugin, the versions a deployment uses
       - name: Install kcl and kplan
@@ -27,5 +30,14 @@ jobs:
           sudo docker cp "$id:/usr/local/bin/kplan" /usr/local/bin/kplan
           docker rm "$id" >/dev/null
 
+      # A pull request checks only the packages it changes (all if it changes a shared file), main
+      # all of them.
       - name: Check
-        run: make check
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then
+            make check-changed BASE="origin/$BASE"
+          else
+            make check
+          fi
