@@ -248,7 +248,7 @@ spec:
 
 ```kcl
 import packages.bookshelf as pkg
-import platform.prod
+import platform
 import schema
 
 pkg.pkg( pkg.ConfigBookshelf {
@@ -258,7 +258,7 @@ pkg.pkg( pkg.ConfigBookshelf {
         data = schema.VolumeRequest {}
         covers = schema.VolumeRequest { size = "20Gi" }
     }
-}, prod.settings )
+}, platform.settings )
 ```
 
 The instance binds every storage requirement that is not `optional` (`persistence`); rendering

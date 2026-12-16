@@ -4,6 +4,14 @@ Decisions about the package library template, with their reasons; newest first. 
 has no versions of its own; each package's version is in its `kplan.yaml`. Which schema and
 platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
+## 2026-12-16
+
+- The test instances use the platform `ghcr.io/kplan-k8s/platforms/reference` 0.2.0 (the
+  platform template's layered directories) and `import platform` with `platform.settings`,
+  instead of `ghcr.io/kplan-k8s/platform` and `import platform.prod`: an instance then reads the
+  same on every cluster, the cluster's `kplan.yaml` names the platform. Settings and toolchain
+  (engine 0.1.25, schema 0.1.18) are those of platform 0.1.20.
+
 ## 2026-12-14
 
 - The publish workflow takes tags of any depth (`*/**`): `<category>/<name>/<version>` with a

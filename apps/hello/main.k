@@ -1,8 +1,8 @@
-# A test instance, as a service owner would write it: the package `hello` on the platform's
-# settings `prod`.
+# A test instance, as a service owner would write it: the package `hello` with the platform's
+# settings.
 import packages.hello as pkg
-import platform.prod
+import platform
 
 pkg.pkg( pkg.ConfigHello {
     greeting = "Grüezi"
-}, prod.settings )
+}, platform.settings )

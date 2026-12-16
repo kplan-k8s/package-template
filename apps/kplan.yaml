@@ -3,4 +3,4 @@
 apiVersion: kplan.io/v1alpha1
 kind: KPlan
 spec:
-  platform: { type: oci, url: ghcr.io/kplan-k8s/platform, version: 0.1.20 }
+  platform: { type: oci, url: ghcr.io/kplan-k8s/platforms/reference, version: 0.2.0 }
