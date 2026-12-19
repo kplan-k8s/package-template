@@ -1,14 +1,15 @@
 name: check
 
 # Gitea version of .github/workflows/check.yml: checks the packages and renders the test
-# instances, on pull requests (those they change) and on main (all). The job runs in the image
-# of the Argo CD plugin (kcl, kplan, git, make) as its user, without container options (a runner
-# on Kubernetes refuses them), in a directory of its own in /tmp. Inactive until the repository variable
-# PACKAGE_REGISTRY is set (see README).
+# instances, those a pull request or a push to main changes, all when started by hand. The job
+# runs in the image of the Argo CD plugin (kcl, kplan, git, make) as its user, without container
+# options (a runner on Kubernetes refuses them), in a directory of its own in /tmp. Inactive
+# until the repository variable PACKAGE_REGISTRY is set (see README).
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   check:
@@ -49,15 +50,25 @@ jobs:
           mkdir -p "$DOCKER_CONFIG"
           printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${REGISTRY%%/*}" "$(printf '%s:%s' "$USERNAME" "$PASSWORD" | base64 -w0)" > "$DOCKER_CONFIG/config.json"
 
-      # A pull request checks only the packages it changes (all if it changes a shared file), main
-      # all of them.
+      # A pull request checks only the packages it changes, a push to main those its commits change
+      # (all if a change touches a shared file), so that releasing packages one by one checks each
+      # once. Started by hand, it checks all of them.
       - name: Check
         env:
-          BASE: ${{ gitea.base_ref }}
+          EVENT: ${{ gitea.event_name }}
+          BASE: ${{ gitea.event.pull_request.base.ref || gitea.base_ref }}
+          BEFORE: ${{ gitea.event.before }}
         run: |
-          if [ -n "$BASE" ]; then
+          echo "event $EVENT, base branch '$BASE', before '$BEFORE'"
+          case "$EVENT" in
+          pull_request)
+            [ -n "$BASE" ] || { echo "the pull request event names no base branch"; exit 1; }
             git fetch -q origin "$BASE:refs/remotes/origin/$BASE"
-            make check-changed BASE="origin/$BASE"
-          else
-            make check
-          fi
+            make check-changed BASE="origin/$BASE";;
+          push)
+            # the commit main was at before the push; all if unknown (a new branch, a forced push)
+            if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then make check-changed BASE="$BEFORE"
+            else echo "no previous commit $BEFORE: checking all"; make check; fi;;
+          *)
+            make check;;
+          esac

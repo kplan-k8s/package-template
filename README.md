@@ -227,8 +227,9 @@ The workflows (`.github/workflows/`, `.gitea/workflows/`) need some settings in 
 see the [setup guide](docs/setup.md).
 
 Other CI systems run the same `make` targets: `make check-changed BASE=<ref>` on pull requests
-(the packages a pull request changes, or all if it changes a shared file such as
-`apps/kplan.yaml`), `make check` on the default branch, `make version` for
+and on pushes to the default branch (the packages changed since the base branch or the commit
+before the push, or all if a change touches a shared file such as `apps/kplan.yaml`), `make
+check` when started by hand, `make version` for
 the packages `make changed BASE=<ref>` lists, `make publish` for the packages `make raised
 BASE=<ref>` lists or a tag names.
 

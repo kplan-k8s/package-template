@@ -4,6 +4,15 @@ Decisions about the package library template, with their reasons; newest first. 
 has no versions of its own; each package's version is in its `kplan.yaml`. Which schema and
 platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
+## 2026-12-19
+
+- The check workflows check on a push to main only what the push changes (`make check-changed`
+  against the commit before it), no longer every package: releasing packages one by one (`make
+  version release`, a push each) queued a full check per package, which took hours. Every package
+  is still checked when it changes, and its publish workflow checks it again. A full check runs
+  when the workflow is started by hand, or when the previous commit is unknown (a forced push).
+  On Gitea, the base branch of a pull request comes from the event, the log names event and base.
+
 ## 2026-12-16
 
 - The test instances use the platform `ghcr.io/kplan-k8s/platforms/reference` 0.2.0 (the
