@@ -32,12 +32,20 @@ jobs:
           TOKEN: ${{ gitea.token }}
           URL: ${{ gitea.server_url }}/${{ gitea.repository }}.git
           REF: ${{ gitea.ref }}
+          EVENT: ${{ gitea.event_name }}
+          SHA: ${{ gitea.sha }}
         run: |
           git init -q repo && cd repo
           git config http.extraHeader "Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git remote add origin "$URL"
           git fetch -q origin "$REF"   # the branch, or refs/pull/<n>/head of a pull request
-          git checkout -q FETCH_HEAD
+          # A push: the pushed commit, not the branch as it is when the job starts; pushes in a
+          # row (releasing packages one by one) would otherwise each check the later ones too.
+          if [ "$EVENT" = push ] && git cat-file -e "$SHA^{commit}" 2>/dev/null; then
+            git checkout -q "$SHA"
+          else
+            git checkout -q FETCH_HEAD
+          fi
 
       # The test instances read the platform (and schema) from their registries: a private one
       # needs the registry credentials.

@@ -17,6 +17,10 @@ platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
   changed workflow still runs from checkout to `make`, which is what such a change needs tested;
   rendering every instance took hours and tested nothing more. A full check: start the check
   workflow by hand.
+- The Gitea check workflow checks out the pushed commit (`gitea.sha`), no longer the branch as it
+  is when the job starts: releasing a list of packages pushes in a row, and a job started after
+  later pushes compared the commit before its push with all of them, checking every package of
+  the list. (GitHub's checkout takes the event's commit already.)
 
 ## 2026-12-16
 
