@@ -12,6 +12,11 @@ platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
   is still checked when it changes, and its publish workflow checks it again. A full check runs
   when the workflow is started by hand, or when the previous commit is unknown (a forced push).
   On Gitea, the base branch of a pull request comes from the event, the log names event and base.
+- A change to the workflows (`.github/`, `.gitea/`) no longer checks every package, as
+  documentation: `check-changed` checks only the packages' structure (`make packages`). The
+  changed workflow still runs from checkout to `make`, which is what such a change needs tested;
+  rendering every instance took hours and tested nothing more. A full check: start the check
+  workflow by hand.
 
 ## 2026-12-16
 

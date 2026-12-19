@@ -228,8 +228,9 @@ see the [setup guide](docs/setup.md).
 
 Other CI systems run the same `make` targets: `make check-changed BASE=<ref>` on pull requests
 and on pushes to the default branch (the packages changed since the base branch or the commit
-before the push, or all if a change touches a shared file such as `apps/kplan.yaml`), `make
-check` when started by hand, `make version` for
+before the push, or all if a change touches a shared file such as `apps/kplan.yaml`; a change to
+documentation or the workflows checks only the packages' structure), `make check` when started
+by hand, `make version` for
 the packages `make changed BASE=<ref>` lists, `make publish` for the packages `make raised
 BASE=<ref>` lists or a tag names.
 

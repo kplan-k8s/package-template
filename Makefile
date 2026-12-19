@@ -72,10 +72,13 @@ help:
 
 check: packages instances tests
 
-# For pull requests: checks only what a change since BASE (a git ref) touches. A file in a
-# package's directory, or in the directory of one of its test instances, checks that package
-# (check P=...); documentation (*.md, LICENSE) and renovate.json check nothing; any other file
-# (apps/kplan.yaml, the Makefile, the workflows, a removed package, ...) checks everything.
+# For pull requests and pushes: checks only what a change since BASE (a git ref) touches. A file
+# in a package's directory, or in the directory of one of its test instances, checks that package
+# (check P=...); documentation (*.md, LICENSE), renovate.json and the workflows (.github/,
+# .gitea/) render nothing, only the packages' structure is checked (make packages); any other
+# file (apps/kplan.yaml, the Makefile, a removed package, ...) checks everything. A workflow
+# change thus runs the workflow without rendering every instance; a full check is `make check`
+# (the check workflow started by hand).
 check-changed:
 	@test -n '$(BASE)' || { echo "BASE=<git ref> is missing"; exit 1; }
 	@files=$$(git diff --name-only '$(BASE)...HEAD') || exit 1; \
@@ -84,7 +87,7 @@ check-changed:
 		hit=; \
 		for d in $(PKG_DIRS); do case "$$f" in "$$d"/*) $(ID_OF_D); ids="$$ids $$id"; hit=1;; esac; done; \
 		[ -z "$$hit" ] || continue; \
-		case "$$f" in *.md|LICENSE|renovate.json) continue;; esac; \
+		case "$$f" in *.md|LICENSE|renovate.json|.github/*|.gitea/*) continue;; esac; \
 		for i in $(INSTANCES); do case "$$f" in "$$i"/*) \
 			$(PKG_OF_I); d=$${p#"$$top"/}; \
 			if [ -n "$$p" ] && [ "$$d" != "$$p" ]; then $(ID_OF_D); ids="$$ids $$id"; hit=1; fi;; \
