@@ -4,6 +4,10 @@ Decisions about the package library template, with their reasons; newest first. 
 has no versions of its own; each package's version is in its `kplan.yaml`. Which schema and
 platform the test instances use is in `hello/kplan.yaml` and `apps/kplan.yaml`.
 
+## 2026-12-20
+
+- The workflows' default image is cmp 0.13.2 (kplan 0.13.2), was 0.12.2.
+
 ## 2026-12-19
 
 - The check workflows check on a push to main only what the push changes (`make check-changed`

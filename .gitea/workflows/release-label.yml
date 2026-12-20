@@ -26,7 +26,7 @@ jobs:
       gitea.event.pull_request.head.repo.full_name == gitea.repository
     runs-on: ubuntu-latest
     container:
-      image: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.12.2' }}
+      image: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.13.2' }}
     env:
       MERGE: ${{ contains(gitea.event.pull_request.labels.*.name, 'release-merge') }}
     defaults:

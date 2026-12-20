@@ -47,7 +47,7 @@ jobs:
 
       - name: Install kcl and kplan
         env:
-          IMAGE: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.12.2' }}
+          IMAGE: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.13.2' }}
         run: |
           id=$(docker create "$IMAGE")
           sudo docker cp "$id:/usr/local/bin/kcl" /usr/local/bin/kcl

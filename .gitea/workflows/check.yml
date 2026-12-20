@@ -16,7 +16,7 @@ jobs:
     if: vars.PACKAGE_REGISTRY != ''
     runs-on: ubuntu-latest
     container:
-      image: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.12.2' }}
+      image: ${{ vars.KPLAN_CMP_IMAGE || 'ghcr.io/kplan-k8s/cmp:0.13.2' }}
     env:
       REGISTRY: ${{ vars.PACKAGE_REGISTRY }}
       DOCKER_CONFIG: /tmp/docker
